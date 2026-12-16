@@ -14,14 +14,14 @@
       PublisherDisplayName -> Package/Properties/PublisherDisplayName
   -->
   <Identity
-    Name="REPLACE-WITH-PARTNER-CENTER-PACKAGE-NAME"
-    Publisher="CN=REPLACE-WITH-PARTNER-CENTER-PUBLISHER-ID"
+    Name="MIRRIAZUL.DeskGarden"
+    Publisher="CN=02CE872D-25C9-4BA8-B0C5-09F51245CDEC"
     Version="1.1.0.0"
     ProcessorArchitecture="x64" />
 
   <Properties>
     <DisplayName>DeskGarden — Focus Timer</DisplayName>
-    <PublisherDisplayName>REPLACE-WITH-PUBLISHER-DISPLAY-NAME</PublisherDisplayName>
+    <PublisherDisplayName>MIR RIAZUL</PublisherDisplayName>
     <Logo>assets\StoreLogo.png</Logo>
   </Properties>
 
