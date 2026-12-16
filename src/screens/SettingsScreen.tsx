@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { playCompletionChime } from "../services/audioChimes";
 import type { AppSettings } from "../types/garden";
 
 interface SettingsScreenProps {
@@ -23,6 +24,15 @@ export function SettingsScreen({
   const [customBreakDraft, setCustomBreakDraft] = useState(String(settings.breakMinutes));
   const [editingFocus, setEditingFocus] = useState(false);
   const [editingBreak, setEditingBreak] = useState(false);
+
+  useEffect(() => {
+    if (!confirmResetOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setConfirmResetOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirmResetOpen]);
 
   function toggle<K extends keyof AppSettings>(key: K, value: AppSettings[K]) {
     void onUpdateSettings({ ...settings, [key]: value });
@@ -279,18 +289,31 @@ export function SettingsScreen({
           <div>
             <h2 className="text-h3">Sound chimes</h2>
             <p className="text-caption" style={{ margin: "2px 0 0" }}>
-              Soft offline chime when focus or break finishes.
+              Low-volume offline chime when focus or break finishes.
             </p>
           </div>
-          <button
-            type="button"
-            aria-pressed={settings.soundEnabled}
-            className={settings.soundEnabled ? "btn btn-primary" : "btn btn-secondary"}
-            style={{ padding: "7px 16px", minWidth: "72px" }}
-            onClick={() => toggle("soundEnabled", !settings.soundEnabled)}
-          >
-            {settings.soundEnabled ? "On" : "Off"}
-          </button>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            {settings.soundEnabled && (
+              <button
+                type="button"
+                className="btn btn-ghost"
+                style={{ padding: "6px 10px", fontSize: "13px" }}
+                onClick={playCompletionChime}
+                title="Play sample chime"
+              >
+                Test
+              </button>
+            )}
+            <button
+              type="button"
+              aria-pressed={settings.soundEnabled}
+              className={settings.soundEnabled ? "btn btn-primary" : "btn btn-secondary"}
+              style={{ padding: "7px 16px", minWidth: "72px" }}
+              onClick={() => toggle("soundEnabled", !settings.soundEnabled)}
+            >
+              {settings.soundEnabled ? "On" : "Off"}
+            </button>
+          </div>
         </div>
 
         <hr style={{ border: "none", borderTop: "1px solid var(--border-warm)", margin: 0 }} />

@@ -176,21 +176,24 @@ export function useTimerEngine({
     setPhase("idle");
   }, [focusMinutes]);
 
-  // Timestamp-driven tick + wake/visibility sync
+  // Timestamp-driven tick + wake/visibility sync (low-CPU cadence when hidden in tray)
   useEffect(() => {
     if (phase !== "focusing" && phase !== "break") {
       return;
     }
 
+    let lastRenderedSecond = -1;
+
     const syncClock = () => {
       if (targetEndMsRef.current === null || completionGuardRef.current) return;
       const now = Date.now();
       const rem = computeRemainingMs(targetEndMsRef.current, now);
-      setRemainingMs(rem);
+      const nextSecond = Math.ceil(rem / 1000);
 
       if (rem <= 0) {
         completionGuardRef.current = true;
         targetEndMsRef.current = null;
+        setRemainingMs(0);
 
         if (phase === "focusing") {
           const plannedSecs = Math.round(plannedMsRef.current / 1000);
@@ -208,19 +211,37 @@ export function useTimerEngine({
           setPhase("break_done");
           callbacksRef.current.onBreakComplete();
         }
+        return;
+      }
+
+      if (nextSecond !== lastRenderedSecond) {
+        lastRenderedSecond = nextSecond;
+        setRemainingMs(rem);
       }
     };
 
     syncClock();
-    const intervalId = window.setInterval(syncClock, 200);
-    const onVisibility = () => syncClock();
-    window.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("focus", onVisibility);
+    let intervalId = window.setInterval(
+      syncClock,
+      document.hidden ? 1000 : 500
+    );
+
+    const onVisibilityOrFocus = () => {
+      syncClock();
+      window.clearInterval(intervalId);
+      intervalId = window.setInterval(
+        syncClock,
+        document.hidden ? 1000 : 500
+      );
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityOrFocus);
+    window.addEventListener("focus", onVisibilityOrFocus);
 
     return () => {
       window.clearInterval(intervalId);
-      window.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("focus", onVisibility);
+      document.removeEventListener("visibilitychange", onVisibilityOrFocus);
+      window.removeEventListener("focus", onVisibilityOrFocus);
     };
   }, [phase]);
 

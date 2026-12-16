@@ -31,7 +31,7 @@ Data is stored locally in `%LOCALAPPDATA%\app.deskgarden.focustimer\deskgarden.d
 
 ## Timer & Continuous Growth Engine (`src/state/`)
 
-- **`timerMath.ts` / `useTimerEngine.ts`:** Computes remaining time from wall-clock target timestamps (`targetEndMs - Date.now()`) and re-syncs on `visibilitychange` and `focus`, staying accurate across minimized windows or brief sleep.
+- **`timerMath.ts` / `useTimerEngine.ts`:** Computes remaining time from wall-clock target timestamps (`targetEndMs - Date.now()`) and re-syncs on `visibilitychange` and `focus`, staying accurate across minimized windows or brief sleep. Uses a `500ms` active / `1000ms` background-tray interval that only updates React state when displayed seconds change.
 - **`growthMath.ts`:** Maps session progress `[0, 1]` to overlapping ease-out anatomical curves (`seedVisibility`, `sproutGrowth`, `trunkThickness`, `trunkHeightScale`, staggered `leftBranchSpread` / `rightBranchSpread`, `crownFill`, `outerCanopyFill`, `bloomFruitScale`) so trees thicken, branch, and fill asymmetrically. Pausing freezes elapsed time and leaf sway.
 
 ## Time-of-Day Scene Lighting (`src/state/useTimeOfDay.ts`)

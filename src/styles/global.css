@@ -51,7 +51,12 @@ input:focus-visible {
   font-size: 14px;
   font-weight: 500;
   line-height: 1.25;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 90ms ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(0.5px);
 }
 
 .btn-primary {
@@ -64,7 +69,7 @@ input:focus-visible {
 }
 
 .btn-primary:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
@@ -79,12 +84,12 @@ input:focus-visible {
 }
 
 .btn-terracotta {
-  background-color: var(--terracotta);
+  background-color: #AF573C;
   color: var(--surface-paper);
 }
 
 .btn-terracotta:hover:not(:disabled) {
-  background-color: #B45D43;
+  background-color: #9C4B32;
 }
 
 .btn-ghost {

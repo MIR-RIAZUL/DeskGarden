@@ -38,7 +38,7 @@ function createInitialFallbackState(): BootstrapState {
     profile: {
       gardenName: "Sunny Sill",
       activeSpeciesId: "mango",
-      onboardingCompleted: true,
+      onboardingCompleted: false,
       createdAt: now,
     },
     settings: {

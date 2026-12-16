@@ -13,10 +13,10 @@
   --terracotta: #C86D51;
   --terracotta-soft: #EED8CE;
 
-  /* Warm Brown Ink */
+  /* Warm Brown Ink (WCAG AA >= 4.5:1 on cream & paper) */
   --ink-primary: #3A2E26;
-  --ink-secondary: #6E5D52;
-  --ink-muted: #968478;
+  --ink-secondary: #635348;
+  --ink-muted: #746356;
 
   /* Time-of-Day Scene Lighting */
   --sky-morning: #FAF2E4;

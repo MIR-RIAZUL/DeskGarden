@@ -160,6 +160,7 @@ export function HomeScreen({
       <p
         className="text-caption"
         data-testid="stage-caption"
+        aria-live="polite"
         style={{
           margin: "-6px 0 0",
           color: "var(--ink-secondary)",
@@ -179,6 +180,7 @@ export function HomeScreen({
         <div
           className="text-timer"
           data-testid="timer-display"
+          aria-label={`Time remaining ${timer.formattedTime}`}
           style={{ fontSize: "clamp(38px, 5vw, 50px)" }}
         >
           {timer.formattedTime}
@@ -194,9 +196,12 @@ export function HomeScreen({
                 flexWrap: "wrap",
                 justifyContent: "center",
               }}
+              role="group"
+              aria-label="Focus duration"
             >
               <button
                 type="button"
+                aria-pressed={isPreset25}
                 onClick={() => choosePreset(25)}
                 style={{
                   padding: "5px 14px",
@@ -215,6 +220,7 @@ export function HomeScreen({
 
               <button
                 type="button"
+                aria-pressed={isPreset50}
                 onClick={() => choosePreset(50)}
                 style={{
                   padding: "5px 14px",
@@ -233,6 +239,7 @@ export function HomeScreen({
 
               <button
                 type="button"
+                aria-pressed={isCustomActive}
                 onClick={() => {
                   setCustomDraft(String(timer.focusMinutes));
                   setIsCustomOpen((open) => !open);

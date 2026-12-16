@@ -121,7 +121,7 @@ export function StatsScreen({ stats }: StatsScreenProps) {
                     gap: "6px",
                   }}
                 >
-                  <span className="text-caption tabular-nums" style={{ fontSize: "11px" }}>
+                  <span className="text-caption tabular-nums">
                     {mins > 0 ? `${mins}m` : ""}
                   </span>
                   <div

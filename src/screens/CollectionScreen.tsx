@@ -237,11 +237,12 @@ export function CollectionScreen({
                 key={tree.id}
                 className="paper-card"
                 style={{
-                  padding: "16px",
+                  padding: "18px",
                   display: "flex",
                   flexDirection: "column",
                   justifyContent: "space-between",
-                  gap: "10px",
+                  gap: "12px",
+                  backgroundColor: isUnlocked ? "var(--surface-paper)" : "#F3EEE2",
                   borderColor: isActive ? "var(--green-deep)" : "var(--border-warm)",
                 }}
               >
@@ -254,9 +255,9 @@ export function CollectionScreen({
                     {isActive && (
                       <span
                         style={{
-                          fontSize: "11px",
+                          fontSize: "12px",
                           fontWeight: 600,
-                          padding: "2px 8px",
+                          padding: "2px 9px",
                           borderRadius: "var(--radius-pill)",
                           backgroundColor: "var(--sage-wash)",
                           color: "var(--green-deep)",
@@ -267,14 +268,13 @@ export function CollectionScreen({
                     )}
                   </div>
 
-                  {/* Botanical SVG Illustration (Full Colour or Realistic Silhouette) */}
+                  {/* Botanical SVG Illustration (Unboxed paper specimen plate) */}
                   <div
                     style={{
                       display: "flex",
                       justifyContent: "center",
-                      padding: "6px 0",
-                      backgroundColor: "var(--bg-cream)",
-                      borderRadius: "var(--radius-sm)",
+                      padding: "6px 0 8px",
+                      borderBottom: "1px solid var(--border-warm)",
                     }}
                   >
                     <SpeciesPlateSvg

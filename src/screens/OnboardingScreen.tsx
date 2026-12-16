@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { SproutMark } from "../components/CustomIcons";
+import { SpeciesPlateSvg } from "../trees/art/SpeciesIllustration";
 import { getTreeById } from "../trees/registry";
 
 interface OnboardingScreenProps {
@@ -18,12 +19,14 @@ export function OnboardingScreen({
   const [starterId, setStarterId] = useState<"mango" | "oak">("mango");
   const [saving, setSaving] = useState(false);
 
-  async function handleFinish(e: React.FormEvent) {
-    e.preventDefault();
+  async function finish(useDefaults: boolean) {
     if (saving) return;
     setSaving(true);
     try {
-      await onComplete(gardenName.trim() || "Sunny Sill", starterId);
+      await onComplete(
+        useDefaults ? "Sunny Sill" : gardenName.trim() || "Sunny Sill",
+        useDefaults ? "mango" : starterId
+      );
     } finally {
       setSaving(false);
     }
@@ -44,66 +47,97 @@ export function OnboardingScreen({
         className="paper-card screen-enter"
         style={{
           width: "100%",
-          maxWidth: "480px",
-          padding: "40px 36px",
+          maxWidth: "490px",
+          padding: "36px 34px",
           boxShadow: "var(--shadow-paper)",
         }}
       >
         {step === 1 ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              <SproutMark size={26} />
-              <span className="text-caption" style={{ letterSpacing: "0.04em", textTransform: "uppercase" }}>
-                DeskGarden
-              </span>
+          <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <SproutMark size={20} />
+                <span className="text-caption" style={{ letterSpacing: "0.04em", textTransform: "uppercase" }}>
+                  DeskGarden
+                </span>
+              </div>
+              <button
+                type="button"
+                className="btn-ghost"
+                disabled={saving}
+                onClick={() => void finish(true)}
+                style={{ fontSize: "13px", padding: "4px 8px" }}
+              >
+                Skip
+              </button>
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+            <div style={{ display: "flex", justifyContent: "center", padding: "4px 0" }}>
+              <SpeciesPlateSvg speciesId="mango" size={116} />
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "8px", textAlign: "center" }}>
               <h1 className="text-h1">A quiet garden that grows while you work.</h1>
               <p className="text-secondary" style={{ margin: 0 }}>
-                Plant a seed, start a focus session, and watch real tree species grow on your desk.
+                Plant a seed, focus at your pace, and grow 36 real trees on your desk.
               </p>
             </div>
 
             <ul
               style={{
                 margin: 0,
-                padding: "16px 18px",
+                padding: "14px 18px",
                 listStyle: "none",
                 backgroundColor: "var(--surface-sand)",
                 borderRadius: "var(--radius-sm)",
                 display: "flex",
                 flexDirection: "column",
-                gap: "8px",
+                gap: "6px",
                 fontSize: "13.5px",
                 color: "var(--ink-primary)",
               }}
             >
-              <li>• 100% offline — everything stays on your PC</li>
-              <li>• No accounts, no ads, no tracking</li>
+              <li>• 100% offline — everything stays on this PC</li>
+              <li>• No account, no ads, no tracking</li>
               <li>• Free forever — all 36 trees included</li>
             </ul>
 
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span className="text-caption">Step 1 of 2</span>
+              <span className="text-caption">1 of 2</span>
               <button
                 type="button"
                 className="btn btn-primary"
                 onClick={() => setStep(2)}
               >
-                Continue
+                Get started
               </button>
             </div>
           </div>
         ) : (
           <form
-            onSubmit={handleFinish}
-            style={{ display: "flex", flexDirection: "column", gap: "22px" }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void finish(false);
+            }}
+            style={{ display: "flex", flexDirection: "column", gap: "20px" }}
           >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span className="text-caption">2 of 2</span>
+              <button
+                type="button"
+                className="btn-ghost"
+                disabled={saving}
+                onClick={() => void finish(true)}
+                style={{ fontSize: "13px", padding: "4px 8px" }}
+              >
+                Skip
+              </button>
+            </div>
+
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-              <h1 className="text-h1">Name your desk garden</h1>
+              <h1 className="text-h1">Name your garden</h1>
               <p className="text-secondary" style={{ margin: 0 }}>
-                You can rename it or switch trees anytime.
+                You can rename it or switch trees anytime in Collection.
               </p>
             </div>
 
@@ -124,7 +158,7 @@ export function OnboardingScreen({
 
             <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
               <span style={{ fontSize: "13px", fontWeight: 500, color: "var(--ink-secondary)" }}>
-                Choose your first seed
+                Pick your first tree
               </span>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
                 {STARTER_IDS.map((id) => {
@@ -134,10 +168,11 @@ export function OnboardingScreen({
                     <button
                       key={id}
                       type="button"
+                      aria-pressed={selected}
                       onClick={() => setStarterId(id)}
                       style={{
-                        textAlign: "left",
-                        padding: "14px",
+                        textAlign: "center",
+                        padding: "12px",
                         borderRadius: "var(--radius-sm)",
                         border: selected
                           ? "1.5px solid var(--green-deep)"
@@ -145,9 +180,11 @@ export function OnboardingScreen({
                         backgroundColor: selected ? "var(--sage-wash)" : "var(--surface-paper)",
                         display: "flex",
                         flexDirection: "column",
+                        alignItems: "center",
                         gap: "4px",
                       }}
                     >
+                      <SpeciesPlateSvg speciesId={id} size={76} />
                       <span
                         className="font-display"
                         style={{ fontSize: "16px", fontWeight: 500, color: "var(--ink-primary)" }}
@@ -172,7 +209,7 @@ export function OnboardingScreen({
                 Back
               </button>
               <button type="submit" className="btn btn-primary" disabled={saving}>
-                {saving ? "Planting…" : "Enter your garden"}
+                {saving ? "Planting…" : "Plant & enter garden"}
               </button>
             </div>
           </form>

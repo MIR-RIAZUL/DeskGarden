@@ -4,11 +4,13 @@ import { NavHeader } from "./components/NavHeader";
 import { CollectionScreen } from "./screens/CollectionScreen";
 import { HomeScreen } from "./screens/HomeScreen";
 import type { TimerSyncPayload } from "./screens/MiniModeScreen";
+import { OnboardingScreen } from "./screens/OnboardingScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
 import { StatsScreen } from "./screens/StatsScreen";
 import { playBreakEndChime, playCompletionChime } from "./services/audioChimes";
 import { notifyDesktop } from "./services/notifications";
 import {
+  completeOnboarding,
   getBootstrapState,
   openMiniMode,
   recordFocusSession,
@@ -29,8 +31,10 @@ function isTauriRuntime(): boolean {
 
 function ActiveGardenApp({
   initialState,
+  onResetComplete,
 }: {
   initialState: BootstrapState;
+  onResetComplete: (fresh: BootstrapState) => void;
 }) {
   const [state, setState] = useState<BootstrapState>(initialState);
   const [route, setRoute] = useState<AppRoute>("home");
@@ -221,6 +225,7 @@ function ActiveGardenApp({
     setJustUnlockedNames([]);
     timer.setFocusMinutes(fresh.settings.defaultFocusMinutes);
     setRoute("home");
+    onResetComplete(fresh);
   }
 
   return (
@@ -309,7 +314,24 @@ export function App() {
     );
   }
 
-  return <ActiveGardenApp initialState={initialState} />;
+  if (!initialState.profile.onboardingCompleted) {
+    return (
+      <OnboardingScreen
+        initialGardenName={initialState.profile.gardenName}
+        onComplete={async (gardenName, starterSpeciesId) => {
+          const profile = await completeOnboarding(gardenName, starterSpeciesId);
+          setInitialState((prev) => (prev ? { ...prev, profile } : prev));
+        }}
+      />
+    );
+  }
+
+  return (
+    <ActiveGardenApp
+      initialState={initialState}
+      onResetComplete={setInitialState}
+    />
+  );
 }
 
 export default App;
