@@ -64,6 +64,18 @@
   animation: gentle-fade-in 260ms ease-out both;
 }
 
+:root[data-reduced-motion="true"] .sway-foliage,
+:root[data-reduced-motion="true"] .sway-foliage-alt,
+:root[data-reduced-motion="true"] .light-beam-breathe {
+  animation: none !important;
+}
+
+:root[data-reduced-motion="true"] .stage-fade,
+:root[data-reduced-motion="true"] .screen-enter {
+  animation: none !important;
+  transition: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sway-foliage,
   .sway-foliage-alt,

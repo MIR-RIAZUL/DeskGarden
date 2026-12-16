@@ -13,6 +13,13 @@ describe("tree registry", () => {
     expect(southAsia).toHaveLength(16);
     expect(world).toHaveLength(20);
 
+    for (const tree of southAsia) {
+      expect(tree.banglaName).toBeTruthy();
+    }
+    for (const tree of TREE_SPECIES) {
+      expect(tree.fact.length).toBeGreaterThan(15);
+    }
+
     expect(getTreeById("mango").unlockMinutes).toBe(0);
     expect(getTreeById("oak").unlockMinutes).toBe(0);
 
@@ -25,8 +32,8 @@ describe("tree registry", () => {
 
   it("formats unlock durations cleanly", () => {
     expect(formatUnlockDuration(0)).toBe("Unlocked at start");
-    expect(formatUnlockDuration(25)).toBe("25m total focus");
-    expect(formatUnlockDuration(120)).toBe("2h total focus");
-    expect(formatUnlockDuration(150)).toBe("2h 30m total focus");
+    expect(formatUnlockDuration(25)).toBe("Focus 25 minutes total");
+    expect(formatUnlockDuration(120)).toBe("Focus 2 hours total");
+    expect(formatUnlockDuration(150)).toBe("Focus 2h 30m total");
   });
 });

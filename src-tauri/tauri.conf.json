@@ -20,6 +20,18 @@
         "minHeight": 580,
         "resizable": true,
         "center": true
+      },
+      {
+        "label": "mini",
+        "url": "mini.html",
+        "title": "DeskGarden Mini",
+        "width": 224,
+        "height": 276,
+        "resizable": false,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false
       }
     ],
     "security": {

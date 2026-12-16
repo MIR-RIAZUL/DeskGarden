@@ -65,6 +65,7 @@ pub struct AppSettings {
     pub break_reminder_enabled: bool,
     pub sound_enabled: bool,
     pub start_with_windows: bool,
+    pub reduced_motion: bool,
     pub mini_pos_x: Option<i64>,
     pub mini_pos_y: Option<i64>,
 }
@@ -303,6 +304,13 @@ fn migrate(conn: &Connection) -> SqlResult<()> {
         )?;
         conn.execute("PRAGMA user_version = 3", [])?;
     }
+    if version < 4 {
+        let _ = conn.execute(
+            "ALTER TABLE settings ADD COLUMN reduced_motion INTEGER NOT NULL DEFAULT 0",
+            [],
+        );
+        conn.execute("PRAGMA user_version = 4", [])?;
+    }
     Ok(())
 }
 
@@ -418,7 +426,7 @@ pub fn get_profile(conn: &Connection) -> SqlResult<GardenProfile> {
 
 pub fn get_settings(conn: &Connection) -> SqlResult<AppSettings> {
     conn.query_row(
-        "SELECT default_focus_minutes, break_minutes, break_reminder_enabled, sound_enabled, start_with_windows, mini_pos_x, mini_pos_y
+        "SELECT default_focus_minutes, break_minutes, break_reminder_enabled, sound_enabled, start_with_windows, reduced_motion, mini_pos_x, mini_pos_y
          FROM settings WHERE id = 1",
         [],
         |row| {
@@ -428,8 +436,9 @@ pub fn get_settings(conn: &Connection) -> SqlResult<AppSettings> {
                 break_reminder_enabled: row.get::<_, i64>(2)? != 0,
                 sound_enabled: row.get::<_, i64>(3)? != 0,
                 start_with_windows: row.get::<_, i64>(4)? != 0,
-                mini_pos_x: row.get(5)?,
-                mini_pos_y: row.get(6)?,
+                reduced_motion: row.get::<_, i64>(5)? != 0,
+                mini_pos_x: row.get(6)?,
+                mini_pos_y: row.get(7)?,
             })
         },
     )
@@ -516,8 +525,9 @@ pub fn update_settings(conn: &Connection, next: &AppSettings) -> SqlResult<AppSe
              break_reminder_enabled = ?3,
              sound_enabled = ?4,
              start_with_windows = ?5,
-             mini_pos_x = ?6,
-             mini_pos_y = ?7
+             reduced_motion = ?6,
+             mini_pos_x = ?7,
+             mini_pos_y = ?8
          WHERE id = 1",
         params![
             focus_mins,
@@ -525,11 +535,43 @@ pub fn update_settings(conn: &Connection, next: &AppSettings) -> SqlResult<AppSe
             if next.break_reminder_enabled { 1 } else { 0 },
             if next.sound_enabled { 1 } else { 0 },
             if next.start_with_windows { 1 } else { 0 },
+            if next.reduced_motion { 1 } else { 0 },
             next.mini_pos_x,
             next.mini_pos_y,
         ],
     )?;
     get_settings(conn)
+}
+
+pub fn reset_all_data(conn: &mut Connection, db_path: &Path) -> SqlResult<BootstrapState> {
+    let now_ms = Local::now().timestamp_millis();
+    let tx = conn.transaction()?;
+    tx.execute("DELETE FROM focus_sessions", [])?;
+    tx.execute("DELETE FROM garden_plants", [])?;
+    tx.execute("DELETE FROM unlocked_trees", [])?;
+    tx.execute(
+        "UPDATE garden_profile
+         SET garden_name = 'Sunny Sill', active_species_id = 'mango', onboarding_completed = 0, created_at = ?1
+         WHERE id = 1",
+        params![now_ms],
+    )?;
+    tx.execute(
+        "UPDATE settings
+         SET default_focus_minutes = 25, break_minutes = 5, break_reminder_enabled = 1, sound_enabled = 1, start_with_windows = 0, reduced_motion = 0, mini_pos_x = NULL, mini_pos_y = NULL
+         WHERE id = 1",
+        [],
+    )?;
+    for (species_id, threshold) in SPECIES_UNLOCKS {
+        if *threshold == 0 {
+            tx.execute(
+                "INSERT INTO unlocked_trees (species_id, unlocked_at, times_completed, total_focused_seconds)
+                 VALUES (?1, ?2, 0, 0)",
+                params![species_id, now_ms],
+            )?;
+        }
+    }
+    tx.commit()?;
+    load_bootstrap_state(conn, db_path)
 }
 
 pub fn record_session_with_date(
@@ -824,6 +866,15 @@ mod tests {
         assert_eq!(total, 5);
         assert_eq!(shelf.len(), 4);
         assert_eq!(compute_stats(&conn, day2).unwrap().current_streak, 2);
+
+        // Reset all data clears sessions, plants, unlocks, and restores defaults
+        let dummy_path = Path::new("in_memory");
+        let reset_state = reset_all_data(&mut conn, dummy_path).unwrap();
+        assert_eq!(reset_state.total_plants_count, 0);
+        assert_eq!(reset_state.stats.total_sessions, 0);
+        assert_eq!(reset_state.unlocked_trees.len(), 2);
+        assert_eq!(reset_state.profile.garden_name, "Sunny Sill");
+        assert!(!reset_state.settings.start_with_windows);
     }
 
     #[test]

@@ -14,12 +14,13 @@ DeskGarden is built in incremental milestones. Currently implemented:
 
 - **Tauri 2 + React + TypeScript** desktop application shell with monitor-aware window size and position persistence
 - **Botanical paper design system** (`#F7F3EA` warm cream, `#244232` deep green, `#7E9A82` sage, `#C86D51` terracotta, `#3A2E26` espresso ink) with self-hosted **Fraunces** and **Inter** fonts
-- **Timestamp-based focus & break timer** (`25` / `50` / `Custom 1–180 min`), resilient to minimized windows or brief PC sleep, with start, pause, resume, calm early-reset confirmation (`"Your plant will stay as it is."`), offline Web Audio chimes, and Windows notifications
-- **Continuous botanical plant growth** (`seed -> sprout -> sapling -> young tree -> mature tree -> flowering/fruiting`) for **Mango** (*Mangifera indica*) and **Oak** (*Quercus robur*), pausing when the timer pauses, and placing up to 4 completed trees onto the windowsill shelf (with older ones stored in Collection)
-- **Layered SVG Home garden scene** with time-of-day window lighting (`morning`, `day`, `evening`, `night`) and subtle leaf-sway motion (`prefers-reduced-motion` aware)
-- **Corruption-resilient SQLite database** (`deskgarden.db`, WAL mode) persisting `garden_profile`, `settings`, `focus_sessions`, `unlocked_trees`, `garden_plants`, and `window_bounds`, with unit tests in Vitest and Cargo
+- **Timestamp-based focus & break timer** (`25` / `50` / `Custom 1–180 min`), resilient to minimized windows or brief PC sleep, with `Ctrl+Space` start/pause shortcut, calm early-reset confirmation (`"Your plant will stay as it is."`), offline Web Audio chimes, and Windows notifications (clicking the toast brings DeskGarden to front)
+- **All 36 species-accurate botanical SVG trees** (16 Bangladesh & South Asia with Bangla names + 20 World favourites), continuous growth (`seed -> sprout -> sapling -> young tree -> mature tree -> flowering/fruiting`), and up to 4 completed trees on the windowsill shelf
+- **Collection, Stats & Settings screens:** Region/Fruit/Flowering filters, search, realistic locked silhouettes with exact unlock hours, true botanical facts, 7-day bar chart, streak tracking without guilt messaging, reduced-motion toggle, optional Start with Windows (off by default), and full local data reset confirmation
+- **Always-on-top Mini Mode & System Tray:** Draggable `224×276` Mini window synced live with the main timer, position memory, close-to-tray background timer persistence, and tray menu (`Open DeskGarden`, `Start / Pause`, `Mini mode`, `Quit`)
+- **Corruption-resilient SQLite database** (`deskgarden.db`, WAL mode) with unit tests in Vitest and Cargo
 
-Upcoming milestones: Collection & Stats screen polish, remaining botanical SVG illustrations for all 36 species, always-on-top Mini Mode + System Tray, and MSIX Microsoft Store packaging.
+Upcoming milestone: MSIX Microsoft Store packaging and submission assets.
 
 ---
 

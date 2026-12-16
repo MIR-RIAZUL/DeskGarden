@@ -705,6 +705,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-notification",
  "uuid",
+ "winreg",
 ]
 
 [[package]]

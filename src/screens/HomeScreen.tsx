@@ -1,24 +1,40 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { GardenScene } from "../components/GardenScene";
-import { playBreakEndChime, playCompletionChime } from "../services/audioChimes";
-import { notifyDesktop } from "../services/notifications";
 import { computeGrowthCurves } from "../state/growthMath";
-import { TIME_OF_DAY_GREETINGS, useTimeOfDay } from "../state/useTimeOfDay";
-import { type SessionCompletedPayload, useTimerEngine } from "../state/useTimerEngine";
+import { TIME_OF_DAY_GREETINGS } from "../state/useTimeOfDay";
+import type { TimerPhase } from "../state/useTimerEngine";
 import { getTreeById } from "../trees/registry";
 import type {
   AppSettings,
   GardenPlantRecord,
   GardenProfile,
   GardenStats,
+  TimeOfDay,
 } from "../types/garden";
+
+export interface TimerController {
+  phase: TimerPhase;
+  focusMinutes: number;
+  formattedTime: string;
+  growthProgress: number;
+  setFocusMinutes: (minutes: number) => void;
+  startFocus: () => void;
+  pause: () => void;
+  resume: () => void;
+  endFocusEarly: () => Promise<void>;
+  startBreak: () => void;
+  resetToIdle: () => void;
+}
 
 interface HomeScreenProps {
   profile: GardenProfile;
   settings: AppSettings;
   stats: GardenStats;
   shelfPlants: GardenPlantRecord[];
-  onRecordSession: (payload: SessionCompletedPayload) => Promise<string[]>;
+  timeOfDay: TimeOfDay;
+  timer: TimerController;
+  justUnlockedNames: string[];
+  onClearJustUnlocked: () => void;
   onChangeDefaultFocusMinutes: (minutes: number) => void;
 }
 
@@ -27,47 +43,26 @@ export function HomeScreen({
   settings,
   stats,
   shelfPlants,
-  onRecordSession,
+  timeOfDay,
+  timer,
+  justUnlockedNames,
+  onClearJustUnlocked,
   onChangeDefaultFocusMinutes,
 }: HomeScreenProps) {
-  const timeOfDay = useTimeOfDay();
   const activeTree = getTreeById(profile.activeSpeciesId);
 
   const [isCustomOpen, setIsCustomOpen] = useState(false);
-  const [customDraft, setCustomDraft] = useState(String(settings.defaultFocusMinutes || 25));
+  const [customDraft, setCustomDraft] = useState(String(timer.focusMinutes || 25));
   const [confirmEndOpen, setConfirmEndOpen] = useState(false);
-  const [justUnlockedNames, setJustUnlockedNames] = useState<string[]>([]);
 
-  const timer = useTimerEngine({
-    initialFocusMinutes: settings.defaultFocusMinutes || 25,
-    breakMinutes: settings.breakMinutes || 5,
-    speciesId: profile.activeSpeciesId,
-    timeOfDay,
-    onFocusComplete: async (payload) => {
-      if (settings.soundEnabled) {
-        playCompletionChime();
-      }
-      if (settings.breakReminderEnabled) {
-        void notifyDesktop(
-          `${activeTree.name} grown`,
-          `Your focus session is complete. Take a ${settings.breakMinutes}-minute break when ready.`
-        );
-      }
-      const newlyUnlocked = await onRecordSession(payload);
-      setJustUnlockedNames(newlyUnlocked.map((id) => getTreeById(id).name));
-    },
-    onFocusEndedEarly: async (payload) => {
-      await onRecordSession(payload);
-    },
-    onBreakComplete: () => {
-      if (settings.soundEnabled) {
-        playBreakEndChime();
-      }
-      if (settings.breakReminderEnabled) {
-        void notifyDesktop("Break complete", "Ready for another quiet session whenever you are.");
-      }
-    },
-  });
+  useEffect(() => {
+    if (!confirmEndOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setConfirmEndOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirmEndOpen]);
 
   const isRunningOrPaused =
     timer.phase === "focusing" ||
@@ -81,7 +76,6 @@ export function HomeScreen({
     timer.phase === "break_paused" ||
     timer.phase === "break_done";
 
-  // Keep newly finished tree in hero pot until user clicks "Focus again"
   const displayedShelf = isPostSession ? shelfPlants.slice(1) : shelfPlants;
 
   const growth = computeGrowthCurves(timer.growthProgress);
@@ -93,7 +87,7 @@ export function HomeScreen({
     isCustomOpen || (timer.focusMinutes !== 25 && timer.focusMinutes !== 50);
 
   function choosePreset(minutes: number) {
-    setJustUnlockedNames([]);
+    onClearJustUnlocked();
     setIsCustomOpen(false);
     timer.setFocusMinutes(minutes);
     onChangeDefaultFocusMinutes(minutes);
@@ -104,7 +98,7 @@ export function HomeScreen({
     const parsed = Number.parseInt(customDraft, 10);
     if (!Number.isNaN(parsed)) {
       const clamped = Math.min(180, Math.max(1, parsed));
-      setJustUnlockedNames([]);
+      onClearJustUnlocked();
       setCustomDraft(String(clamped));
       timer.setFocusMinutes(clamped);
       onChangeDefaultFocusMinutes(clamped);
@@ -146,7 +140,6 @@ export function HomeScreen({
         position: "relative",
       }}
     >
-      {/* Calm greeting & garden identity */}
       <div style={{ textAlign: "center", display: "flex", flexDirection: "column", gap: "3px" }}>
         <h1 className="text-h1" style={{ fontSize: "clamp(22px, 2.8vw, 28px)" }}>
           {profile.gardenName}
@@ -156,7 +149,6 @@ export function HomeScreen({
         </p>
       </div>
 
-      {/* Layered Botanical Garden Illustration */}
       <GardenScene
         timeOfDay={timeOfDay}
         activeSpeciesId={profile.activeSpeciesId}
@@ -165,7 +157,6 @@ export function HomeScreen({
         shelfPlants={displayedShelf}
       />
 
-      {/* Quiet species & growth stage caption */}
       <p
         className="text-caption"
         data-testid="stage-caption"
@@ -177,7 +168,6 @@ export function HomeScreen({
         {stageCaption} · <span style={{ fontStyle: "italic" }}>{activeTree.latinName}</span>
       </p>
 
-      {/* Timer Readout & Controls */}
       <div
         style={{
           display: "flex",
@@ -194,7 +184,6 @@ export function HomeScreen({
           {timer.formattedTime}
         </div>
 
-        {/* Duration choices shown only when not actively inside a session or break */}
         {!isRunningOrPaused && timer.phase !== "completed" && timer.phase !== "break_done" && (
           <>
             <div
@@ -293,14 +282,13 @@ export function HomeScreen({
           </>
         )}
 
-        {/* Primary & Quiet Secondary Session Actions */}
         {(timer.phase === "idle" || timer.phase === "kept_early") && (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "6px" }}>
             <button
               type="button"
               className="btn btn-primary"
               onClick={() => {
-                setJustUnlockedNames([]);
+                onClearJustUnlocked();
                 setIsCustomOpen(false);
                 timer.startFocus();
               }}
@@ -369,7 +357,7 @@ export function HomeScreen({
                 type="button"
                 className="btn btn-secondary"
                 onClick={() => {
-                  setJustUnlockedNames([]);
+                  onClearJustUnlocked();
                   timer.resetToIdle();
                 }}
               >
@@ -415,7 +403,6 @@ export function HomeScreen({
         )}
       </div>
 
-      {/* Calm Early-Reset Confirmation Dialog */}
       {confirmEndOpen && (
         <div
           role="dialog"

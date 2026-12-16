@@ -105,6 +105,19 @@ input:focus-visible {
   border-radius: var(--radius-md);
 }
 
+/* Realistic botanical silhouette for locked species */
+.species-silhouette path,
+.species-silhouette circle,
+.species-silhouette ellipse,
+.species-silhouette rect {
+  fill: #DDD4C4 !important;
+  stroke: #9E8E7E !important;
+}
+
+.species-silhouette [data-bloom="true"] {
+  display: none;
+}
+
 /* Clean Form Input */
 .paper-input {
   width: 100%;

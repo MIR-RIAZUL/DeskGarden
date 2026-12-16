@@ -15,6 +15,7 @@ export interface AppSettings {
   breakReminderEnabled: boolean;
   soundEnabled: boolean;
   startWithWindows: boolean;
+  reducedMotion: boolean;
   miniPosX: number | null;
   miniPosY: number | null;
 }

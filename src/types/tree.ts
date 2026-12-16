@@ -5,13 +5,17 @@ export type GrowthStage = 1 | 2 | 3 | 4 | 5;
 export interface TreeSpeciesMeta {
   id: string;
   name: string;
+  banglaName?: string;
   latinName: string;
   region: TreeRegion;
+  isFruit: boolean;
+  isFlowering: boolean;
   unlockMinutes: number;
   silhouetteNote: string;
   barkNote: string;
   leafNote: string;
   fruitOrFlowerNote: string;
+  fact: string;
   primaryColor: string;
   accentColor: string;
 }

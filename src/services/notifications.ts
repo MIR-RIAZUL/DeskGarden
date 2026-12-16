@@ -1,8 +1,4 @@
-import {
-  isPermissionGranted,
-  requestPermission,
-  sendNotification,
-} from "@tauri-apps/plugin-notification";
+import { invoke } from "@tauri-apps/api/core";
 
 function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -11,16 +7,9 @@ function isTauriRuntime(): boolean {
 export async function notifyDesktop(title: string, body: string): Promise<void> {
   if (isTauriRuntime()) {
     try {
-      let granted = await isPermissionGranted();
-      if (!granted) {
-        const res = await requestPermission();
-        granted = res === "granted";
-      }
-      if (granted) {
-        sendNotification({ title, body });
-      }
+      await invoke("cmd_send_notification", { title, body });
     } catch {
-      // Never block timer completion if notification permission fails
+      // Never block timer completion if notification fails
     }
     return;
   }

@@ -1,9 +1,10 @@
 import type { AppRoute } from "../types/garden";
-import { SproutMark } from "./CustomIcons";
+import { MiniWindowIcon, SproutMark } from "./CustomIcons";
 
 interface NavHeaderProps {
   activeRoute: AppRoute;
   onNavigate: (route: AppRoute) => void;
+  onOpenMiniMode: () => void;
 }
 
 const NAV_ITEMS: { id: AppRoute; label: string }[] = [
@@ -16,6 +17,7 @@ const NAV_ITEMS: { id: AppRoute; label: string }[] = [
 export function NavHeader({
   activeRoute,
   onNavigate,
+  onOpenMiniMode,
 }: NavHeaderProps) {
   return (
     <header
@@ -63,6 +65,7 @@ export function NavHeader({
               key={item.id}
               type="button"
               onClick={() => onNavigate(item.id)}
+              aria-current={isActive ? "page" : undefined}
               style={{
                 padding: "6px 13px",
                 borderRadius: "var(--radius-pill)",
@@ -77,6 +80,36 @@ export function NavHeader({
             </button>
           );
         })}
+
+        <div
+          style={{
+            width: "1px",
+            height: "18px",
+            backgroundColor: "var(--border-warm)",
+            margin: "0 4px",
+          }}
+        />
+
+        <button
+          type="button"
+          className="btn-ghost"
+          onClick={onOpenMiniMode}
+          aria-label="Open mini mode window"
+          title="Open always-on-top mini window"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "6px",
+            padding: "6px 10px",
+            borderRadius: "var(--radius-sm)",
+            fontSize: "13px",
+            fontWeight: 500,
+            color: "var(--ink-secondary)",
+          }}
+        >
+          <MiniWindowIcon size={15} />
+          <span>Mini</span>
+        </button>
       </nav>
     </header>
   );

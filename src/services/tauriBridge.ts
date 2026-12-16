@@ -3,6 +3,7 @@ import { TREE_SPECIES } from "../trees/registry";
 import type {
   AppSettings,
   BootstrapState,
+  DailyFocusPoint,
   GardenProfile,
   GardenStats,
   RecordSessionInput,
@@ -14,6 +15,22 @@ function isTauriRuntime(): boolean {
 }
 
 const FALLBACK_KEY = "deskgarden_browser_preview_v1";
+
+function buildEmptySevenDays(): DailyFocusPoint[] {
+  const days: DailyFocusPoint[] = [];
+  const today = new Date();
+  for (let offset = 6; offset >= 0; offset--) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - offset);
+    days.push({
+      date: d.toISOString().slice(0, 10),
+      label: d.toLocaleDateString("en-US", { weekday: "short" }),
+      focusedSeconds: 0,
+      sessionsCount: 0,
+    });
+  }
+  return days;
+}
 
 function createInitialFallbackState(): BootstrapState {
   const now = Date.now();
@@ -30,6 +47,7 @@ function createInitialFallbackState(): BootstrapState {
       breakReminderEnabled: true,
       soundEnabled: true,
       startWithWindows: false,
+      reducedMotion: false,
       miniPosX: null,
       miniPosY: null,
     },
@@ -47,7 +65,7 @@ function createInitialFallbackState(): BootstrapState {
       totalSeconds: 0,
       totalSessions: 0,
       currentStreak: 0,
-      lastSevenDays: [],
+      lastSevenDays: buildEmptySevenDays(),
       recentSessions: [],
     },
     dbPath: "Browser Preview (localStorage)",
@@ -60,9 +78,20 @@ function getBrowserFallbackState(): BootstrapState {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<BootstrapState>;
       if (parsed && parsed.profile && parsed.settings && parsed.stats) {
+        const base = createInitialFallbackState();
         return {
-          ...createInitialFallbackState(),
+          ...base,
           ...parsed,
+          settings: { ...base.settings, ...parsed.settings },
+          stats: {
+            ...base.stats,
+            ...parsed.stats,
+            lastSevenDays:
+              Array.isArray(parsed.stats.lastSevenDays) &&
+              parsed.stats.lastSevenDays.length === 7
+                ? parsed.stats.lastSevenDays
+                : base.stats.lastSevenDays,
+          },
           shelfPlants: Array.isArray(parsed.shelfPlants) ? parsed.shelfPlants : [],
           totalPlantsCount:
             typeof parsed.totalPlantsCount === "number" ? parsed.totalPlantsCount : 0,
@@ -70,7 +99,7 @@ function getBrowserFallbackState(): BootstrapState {
       }
     }
   } catch {
-    // Corrupted localStorage falls back cleanly to a fresh garden state
+    // Corrupted localStorage falls back cleanly
   }
   const initial = createInitialFallbackState();
   saveBrowserFallbackState(initial);
@@ -170,6 +199,13 @@ export async function recordFocusSession(
     state.stats.totalSeconds += input.focusedSeconds;
     state.stats.totalSessions += 1;
     state.stats.currentStreak = Math.max(1, state.stats.currentStreak);
+
+    const todayPoint = state.stats.lastSevenDays.find((d) => d.date === todayStr);
+    if (todayPoint) {
+      todayPoint.focusedSeconds += input.focusedSeconds;
+      todayPoint.sessionsCount += 1;
+    }
+
     state.stats.recentSessions = [
       {
         id: newPlant.id,
@@ -222,4 +258,34 @@ export async function getStats(): Promise<GardenStats> {
     return invoke<GardenStats>("cmd_get_stats");
   }
   return getBrowserFallbackState().stats;
+}
+
+export async function resetAllData(): Promise<BootstrapState> {
+  if (isTauriRuntime()) {
+    return invoke<BootstrapState>("cmd_reset_all_data");
+  }
+  localStorage.removeItem(FALLBACK_KEY);
+  return getBrowserFallbackState();
+}
+
+export async function openMiniMode(): Promise<void> {
+  if (isTauriRuntime()) {
+    await invoke("cmd_open_mini_mode");
+  }
+}
+
+export async function closeMiniMode(): Promise<void> {
+  if (isTauriRuntime()) {
+    await invoke("cmd_close_mini_mode");
+  }
+}
+
+export async function syncTrayState(toggleLabel: string, tooltip: string): Promise<void> {
+  if (isTauriRuntime()) {
+    try {
+      await invoke("cmd_sync_tray_state", { toggleLabel, tooltip });
+    } catch {
+      // Ignore if tray unavailable
+    }
+  }
 }
