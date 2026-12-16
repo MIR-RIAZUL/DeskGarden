@@ -2,7 +2,7 @@ param(
   [string]$PackageName = "",
   [string]$Publisher = "",
   [string]$PublisherDisplayName = "",
-  [string]$Version = "1.0.0.0",
+  [string]$Version = "1.1.0.0",
   [switch]$DevTest,
   [switch]$SkipBuild
 )
@@ -72,7 +72,7 @@ if ($Publisher) {
 if ($PublisherDisplayName) {
   $manifestContent = $manifestContent.Replace("REPLACE-WITH-PUBLISHER-DISPLAY-NAME", $PublisherDisplayName)
 }
-$manifestContent = $manifestContent -replace 'Version="1\.0\.0\.0"', "Version=`"$Version`""
+$manifestContent = $manifestContent -replace 'Version="[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+"', "Version=`"$Version`""
 
 if (-not $DevTest -and $manifestContent -match "REPLACE-WITH-") {
   Write-Warning "Manifest still contains REPLACE-WITH-* placeholders. Pass -PackageName, -Publisher, -PublisherDisplayName with your Partner Center identity before uploading to Microsoft Store."
