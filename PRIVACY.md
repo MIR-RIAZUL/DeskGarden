@@ -19,5 +19,5 @@ You can clear all recorded sessions, unlocked trees, and preferences at any time
 
 If you have questions about this privacy policy or DeskGarden, contact the publisher at:
 
-- Email: `REPLACE_WITH_SUPPORT_EMAIL`
+- Email: `mirriazul859@gmail.com`
 - Source & issue tracker: `https://github.com/MIR-RIAZUL/DeskGarden`
