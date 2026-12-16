@@ -10,6 +10,13 @@ dist-ssr/
 src-tauri/target/
 src-tauri/gen/
 
+# MSIX packaging staging & signed outputs
+packaging/msix/staging/
+packaging/msix/out/
+*.msix
+*.cer
+*.pfx
+
 # Local databases & runtime files
 *.db
 *.db-wal

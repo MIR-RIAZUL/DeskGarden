@@ -20,8 +20,7 @@ DeskGarden is built in incremental milestones. Currently implemented:
 - **Collection, Stats & Settings screens:** Region/Fruit/Flowering filters, search, realistic locked silhouettes with exact unlock hours, true botanical facts, 7-day bar chart, streak tracking without guilt messaging, low-volume chime preview, reduced-motion toggle, optional Start with Windows (off by default), and full local data reset confirmation
 - **Always-on-top Mini Mode & System Tray:** Draggable `224×276` Mini window synced live with the main timer, position memory, close-to-tray background timer persistence, and tray menu (`Open DeskGarden`, `Start / Pause`, `Mini mode`, `Quit`)
 - **Corruption-resilient SQLite database** (`deskgarden.db`, WAL mode) with unit tests in Vitest and Cargo
-
-Upcoming milestone: MSIX Microsoft Store packaging and submission assets.
+- **Microsoft Store MSIX packaging & assets:** Schema-validated `AppxManifest.xml` (`runFullTrust` + `windows.startupTask`, no `internetClient`), custom terracotta/mango tile assets across all Store scales, `build-msix.ps1` build script, `1366×768` Store screenshots, and [Store Listing & Handover Guide](docs/STORE_LISTING.md)
 
 ---
 
@@ -58,9 +57,15 @@ npm run tauri dev
 # Type-check and build the frontend bundle
 npm run build
 
+# Run frontend unit tests
+npm test
+
 # Run Rust SQLite unit tests
 cd src-tauri
 cargo test
+
+# Package self-signed local test MSIX (from repo root)
+powershell -ExecutionPolicy Bypass -File .\packaging\msix\build-msix.ps1 -DevTest
 ```
 
 ---
@@ -81,7 +86,10 @@ DeskGarden/
 │   ├── capabilities/     # Tauri 2 least-privilege permissions
 │   ├── icons/            # App & tray icons
 │   └── src/              # Rust entry point, SQLite db.rs, window state persistence
-├── docs/                 # Architecture & design documentation
+├── packaging/
+│   ├── msix/             # AppxManifest.xml, build-msix.ps1, and Store icon assets
+│   └── store-assets/     # 1366×768 Microsoft Store screenshots
+├── docs/                 # Architecture, Store listing & handover documentation
 ├── CONTRIBUTING.md
 ├── PRIVACY.md
 └── LICENSE
@@ -92,6 +100,7 @@ DeskGarden/
 ## Documentation
 
 - [Architecture & Data Model](docs/ARCHITECTURE.md)
+- [Store Listing & Handover Guide](docs/STORE_LISTING.md)
 - [Contributing Guide](CONTRIBUTING.md)
 - [Privacy Policy](PRIVACY.md)
 

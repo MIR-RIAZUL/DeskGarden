@@ -46,3 +46,8 @@ The Home garden scene (`src/components/GardenScene.tsx`) updates sky tint, horiz
 ## Frontend-Backend Bridge (`src/services/tauriBridge.ts`)
 
 All IPC calls invoke typed Tauri commands in `src-tauri/src/lib.rs` (`get_bootstrap_state`, `cmd_complete_onboarding`, `cmd_update_garden_name`, `cmd_set_active_species`, `cmd_update_settings`, `cmd_record_focus_session`, `cmd_get_stats`). When running in a standalone browser preview outside Tauri, `tauriBridge.ts` falls back to `localStorage`.
+
+## Microsoft Store Packaging (`packaging/msix/`)
+
+- **`AppxManifest.xml`:** Targets Windows 10/11 `x64` (`10.0.17763.0` minimum), requests only `rescap:Capability Name="runFullTrust"` and opt-in `windows.startupTask` (`Enabled="false"`), with zero `internetClient` or hardware capabilities. Partner Center identity placeholders (`REPLACE-WITH-PARTNER-CENTER-*`) are filled in at build time.
+- **`build-msix.ps1`:** Runs `npm run build` and `npx tauri build --no-bundle`, stages `deskgarden.exe` with the 34 custom PNG Store assets under `packaging/msix/assets/`, and invokes Windows 11 SDK `makeappx.exe` (plus `signtool.exe` under `-DevTest`).
