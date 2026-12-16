@@ -1,8 +1,13 @@
-import type { TimeOfDay } from "../types/garden";
-import { MangoYoungTree } from "./MangoYoungTree";
+import type { GardenPlantRecord, TimeOfDay } from "../types/garden";
+import { ShelfPlant } from "./ShelfPlant";
+import { TreeGrowthRenderer } from "./TreeGrowthRenderer";
 
 interface GardenSceneProps {
   timeOfDay: TimeOfDay;
+  activeSpeciesId: string;
+  growthProgress: number;
+  isPaused?: boolean;
+  shelfPlants?: GardenPlantRecord[];
 }
 
 interface ScenePalette {
@@ -84,8 +89,22 @@ const SCENE_PALETTES: Record<TimeOfDay, ScenePalette> = {
   },
 };
 
-export function GardenScene({ timeOfDay }: GardenSceneProps) {
+const SHELF_SLOTS: { x: number; y: number; scale: number }[] = [
+  { x: 188, y: 259, scale: 0.96 },
+  { x: 492, y: 258, scale: 1.0 },
+  { x: 96, y: 260, scale: 0.88 },
+  { x: 584, y: 260, scale: 0.9 },
+];
+
+export function GardenScene({
+  timeOfDay,
+  activeSpeciesId,
+  growthProgress,
+  isPaused = false,
+  shelfPlants = [],
+}: GardenSceneProps) {
   const p = SCENE_PALETTES[timeOfDay];
+  const visibleShelf = shelfPlants.slice(0, SHELF_SLOTS.length);
 
   return (
     <div
@@ -107,7 +126,7 @@ export function GardenScene({ timeOfDay }: GardenSceneProps) {
           height: "auto",
         }}
         role="img"
-        aria-label={`Young Mango tree on a wooden desk windowsill in ${timeOfDay} light`}
+        aria-label={`Garden scene in ${timeOfDay} light`}
       >
         <defs>
           <linearGradient id="dg-sky-grad" x1="0" y1="0" x2="0" y2="1">
@@ -135,7 +154,6 @@ export function GardenScene({ timeOfDay }: GardenSceneProps) {
         <rect x="0" y="0" width="124" height="284" fill={p.wallShade} fillOpacity="0.45" />
         <rect x="556" y="0" width="124" height="284" fill={p.wallShade} fillOpacity="0.35" />
 
-        {/* Subtle botanical paper grain lines on wall */}
         <path
           d="M36 68 H92 M48 76 H76 M584 94 H642 M604 102 H632"
           stroke="#3A2E26"
@@ -159,34 +177,28 @@ export function GardenScene({ timeOfDay }: GardenSceneProps) {
         <g clipPath="url(#dg-window-panes)">
           <rect x="148" y="28" width="384" height="224" fill="url(#dg-sky-grad)" />
 
-          {/* Sun / Moon */}
           {p.isNight ? (
             <g>
-              {/* Quiet warm cream stars */}
               <circle cx="212" cy="64" r="1.3" fill="#EFE6D2" fillOpacity="0.7" />
               <circle cx="256" cy="88" r="1" fill="#EFE6D2" fillOpacity="0.55" />
               <circle cx="436" cy="58" r="1.4" fill="#EFE6D2" fillOpacity="0.75" />
               <circle cx="482" cy="96" r="1" fill="#EFE6D2" fillOpacity="0.5" />
               <circle cx="388" cy="74" r="1.1" fill="#EFE6D2" fillOpacity="0.55" />
-              {/* Crescent moon */}
               <path
                 d="M466 64 A16 16 0 1 0 488 86 A13 13 0 1 1 466 64 Z"
                 fill={p.celestialFill}
               />
             </g>
           ) : (
-            <g>
-              <circle
-                cx={timeOfDay === "morning" ? 236 : timeOfDay === "evening" ? 452 : 396}
-                cy={timeOfDay === "day" ? 72 : 112}
-                r={timeOfDay === "evening" ? 24 : 20}
-                fill={p.celestialFill}
-                fillOpacity="0.85"
-              />
-            </g>
+            <circle
+              cx={timeOfDay === "morning" ? 236 : timeOfDay === "evening" ? 452 : 396}
+              cy={timeOfDay === "day" ? 72 : 112}
+              r={timeOfDay === "evening" ? 24 : 20}
+              fill={p.celestialFill}
+              fillOpacity="0.85"
+            />
           )}
 
-          {/* Soft distant horizon silhouette */}
           <path
             d="M148 214 Q215 194 282 208 T418 202 T532 212 L532 252 L148 252 Z"
             fill={p.horizonHill}
@@ -199,7 +211,7 @@ export function GardenScene({ timeOfDay }: GardenSceneProps) {
           />
         </g>
 
-        {/* Window mullions (timber dividers) */}
+        {/* Window mullions */}
         <rect
           x="148"
           y="28"
@@ -229,15 +241,14 @@ export function GardenScene({ timeOfDay }: GardenSceneProps) {
           strokeWidth="1.2"
         />
 
-        {/* 3. Diagonal Sunlight / Moonbeam Shaft */}
-        <g className="light-beam-breathe">
+        {/* 3. Diagonal Light Shaft */}
+        <g className={isPaused ? "" : "light-beam-breathe"}>
           <polygon
             points="154,32 336,32 528,282 246,282"
             fill="url(#dg-beam-grad)"
           />
         </g>
 
-        {/* Warm indoor lamp halo at night */}
         {p.isNight && (
           <circle cx="340" cy="180" r="195" fill="url(#dg-lamp-glow)" />
         )}
@@ -261,7 +272,6 @@ export function GardenScene({ timeOfDay }: GardenSceneProps) {
           strokeWidth="1.4"
         />
         <rect x="0" y="306" width="680" height="24" fill="#EFE8D8" />
-        {/* Subtle timber grain lines */}
         <path
           d="M72 271 H198 M462 272 H598 M124 295 H286 M404 296 H564"
           stroke="#7A624C"
@@ -270,93 +280,100 @@ export function GardenScene({ timeOfDay }: GardenSceneProps) {
           strokeLinecap="round"
         />
 
-        {/* 5. Quiet Secondary Desk Details */}
-        {/* Left: small stoneware propagation pot & pebble */}
-        <g id="desk-left-prop">
-          <ellipse cx="164" cy="276" rx="22" ry="3.5" fill="#3A2E26" fillOpacity="0.12" />
-          <path
-            d="M148 248 L180 248 L175 274 Q164 277 153 274 Z"
-            fill="#EAE2D2"
-            stroke="#3A2E26"
-            strokeWidth="1.3"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M150 248 Q164 244 178 248 Q164 251 150 248 Z"
-            fill="#694F3D"
-            stroke="#3A2E26"
-            strokeWidth="1.1"
-          />
-          {/* Tiny 2-leaf cutting */}
-          <path
-            d="M164 247 Q163 238 164 233"
-            stroke="#244232"
-            strokeWidth="1.4"
-            strokeLinecap="round"
-          />
-          <path
-            d="M164 238 C164 233 171 230 175 231 C174 236 169 239 164 238 Z"
-            fill="#7E9A82"
-            stroke="#3A2E26"
-            strokeWidth="1.1"
-          />
-          <path
-            d="M164 240 C164 236 158 233 154 234 C155 238 159 241 164 240 Z"
-            fill="#4D7349"
-            stroke="#3A2E26"
-            strokeWidth="1.1"
-          />
-          {/* Smooth pebble */}
-          <ellipse
-            cx="202"
-            cy="275"
-            rx="9"
-            ry="5"
-            fill="#C7BCAE"
-            stroke="#3A2E26"
-            strokeWidth="1.2"
-          />
-        </g>
+        {/* 5. Windowsill Shelf: Quiet desk props when empty, replaced gracefully as grown trees join */}
+        {visibleShelf.length === 0 && (
+          <g id="desk-left-prop">
+            <ellipse cx="164" cy="276" rx="22" ry="3.5" fill="#3A2E26" fillOpacity="0.12" />
+            <path
+              d="M148 248 L180 248 L175 274 Q164 277 153 274 Z"
+              fill="#EAE2D2"
+              stroke="#3A2E26"
+              strokeWidth="1.3"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M150 248 Q164 244 178 248 Q164 251 150 248 Z"
+              fill="#694F3D"
+              stroke="#3A2E26"
+              strokeWidth="1.1"
+            />
+            <path
+              d="M164 247 Q163 238 164 233"
+              stroke="#244232"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+            />
+            <path
+              d="M164 238 C164 233 171 230 175 231 C174 236 169 239 164 238 Z"
+              fill="#7E9A82"
+              stroke="#3A2E26"
+              strokeWidth="1.1"
+            />
+            <path
+              d="M164 240 C164 236 158 233 154 234 C155 238 159 241 164 240 Z"
+              fill="#4D7349"
+              stroke="#3A2E26"
+              strokeWidth="1.1"
+            />
+            <ellipse cx="202" cy="275" rx="9" ry="5" fill="#C7BCAE" stroke="#3A2E26" strokeWidth="1.2" />
+          </g>
+        )}
 
-        {/* Right: quiet stoneware mug & closed linen notebook edge */}
-        <g id="desk-right-prop">
-          {/* Closed cloth notebook resting flat */}
-          <path
-            d="M494 268 L586 268 L596 277 L502 277 Z"
-            fill="#7E9A82"
-            stroke="#3A2E26"
-            strokeWidth="1.3"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M502 277 L596 277 L596 282 L502 282 Z"
-            fill="#FCF9F2"
-            stroke="#3A2E26"
-            strokeWidth="1.2"
-            strokeLinejoin="round"
-          />
-          {/* Small cream stoneware teacup */}
-          <ellipse cx="468" cy="276" rx="16" ry="3" fill="#3A2E26" fillOpacity="0.12" />
-          <path
-            d="M454 251 L482 251 L479 274 Q468 277 457 274 Z"
-            fill="#FCF9F2"
-            stroke="#3A2E26"
-            strokeWidth="1.3"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M482 256 C490 256 490 267 480 268"
-            fill="none"
-            stroke="#3A2E26"
-            strokeWidth="1.3"
-            strokeLinecap="round"
-          />
-        </g>
+        {visibleShelf.length < 2 && (
+          <g id="desk-right-prop">
+            <path
+              d="M494 268 L586 268 L596 277 L502 277 Z"
+              fill="#7E9A82"
+              stroke="#3A2E26"
+              strokeWidth="1.3"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M502 277 L596 277 L596 282 L502 282 Z"
+              fill="#FCF9F2"
+              stroke="#3A2E26"
+              strokeWidth="1.2"
+              strokeLinejoin="round"
+            />
+            <ellipse cx="468" cy="276" rx="16" ry="3" fill="#3A2E26" fillOpacity="0.12" />
+            <path
+              d="M454 251 L482 251 L479 274 Q468 277 457 274 Z"
+              fill="#FCF9F2"
+              stroke="#3A2E26"
+              strokeWidth="1.3"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M482 256 C490 256 490 267 480 268"
+              fill="none"
+              stroke="#3A2E26"
+              strokeWidth="1.3"
+              strokeLinecap="round"
+            />
+          </g>
+        )}
 
-        {/* 6. Hero Plant: Young Mango Tree in Terracotta Pot */}
-        <MangoYoungTree />
+        {/* Grown Shelf Trees (up to 4 most recent completed plants) */}
+        {visibleShelf.map((plant, idx) => {
+          const slot = SHELF_SLOTS[idx];
+          return (
+            <ShelfPlant
+              key={plant.id}
+              speciesId={plant.speciesId}
+              x={slot.x}
+              y={slot.y}
+              scale={slot.scale}
+            />
+          );
+        })}
 
-        {/* Subtle evening/night room warmth wash */}
+        {/* 6. Hero Growing Tree in Center Terracotta Pot */}
+        <TreeGrowthRenderer
+          speciesId={activeSpeciesId}
+          progress={growthProgress}
+          isPaused={isPaused}
+        />
+
         {p.roomTintOpacity > 0 && (
           <rect
             x="0"

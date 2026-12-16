@@ -45,6 +45,9 @@ pub const SPECIES_UNLOCKS: &[(&str, i64)] = &[
     ("sequoia", 2400 * 60),
 ];
 
+/// Number of grown plants displayed on the windowsill shelf beside the hero pot.
+pub const MAX_SHELF_PLANTS: i64 = 4;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GardenProfile {
@@ -73,6 +76,15 @@ pub struct UnlockedTreeRecord {
     pub unlocked_at: i64,
     pub times_completed: i64,
     pub total_focused_seconds: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GardenPlantRecord {
+    pub id: String,
+    pub species_id: String,
+    pub grown_at: i64,
+    pub focused_seconds: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -118,6 +130,8 @@ pub struct BootstrapState {
     pub profile: GardenProfile,
     pub settings: AppSettings,
     pub unlocked_trees: Vec<UnlockedTreeRecord>,
+    pub shelf_plants: Vec<GardenPlantRecord>,
+    pub total_plants_count: i64,
     pub stats: GardenStats,
     pub db_path: String,
 }
@@ -139,14 +153,17 @@ pub struct RecordSessionInput {
 pub struct RecordSessionResult {
     pub newly_unlocked_species_ids: Vec<String>,
     pub unlocked_trees: Vec<UnlockedTreeRecord>,
+    pub shelf_plants: Vec<GardenPlantRecord>,
+    pub total_plants_count: i64,
     pub stats: GardenStats,
 }
 
-pub fn init_db(db_path: &Path) -> SqlResult<Connection> {
-    if let Some(parent) = db_path.parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
+fn try_open_and_migrate(db_path: &Path) -> SqlResult<Connection> {
     let conn = Connection::open(db_path)?;
+    let check: String = conn.query_row("PRAGMA quick_check(1)", [], |row| row.get(0))?;
+    if check.to_lowercase() != "ok" {
+        return Err(rusqlite::Error::InvalidQuery);
+    }
     conn.execute_batch(
         "
         PRAGMA journal_mode = WAL;
@@ -156,6 +173,32 @@ pub fn init_db(db_path: &Path) -> SqlResult<Connection> {
     )?;
     migrate(&conn)?;
     Ok(conn)
+}
+
+/// Opens the SQLite database at `db_path`, recovering gracefully with a fresh
+/// database if the existing file is empty or corrupted.
+pub fn init_db(db_path: &Path) -> SqlResult<Connection> {
+    if let Some(parent) = db_path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+
+    match try_open_and_migrate(db_path) {
+        Ok(conn) => Ok(conn),
+        Err(_) => {
+            if db_path.exists() {
+                let ts = Local::now().timestamp();
+                let backup = db_path.with_extension(format!("db.corrupt.{}", ts));
+                let _ = std::fs::rename(db_path, backup);
+            }
+            for suffix in ["db-wal", "db-shm"] {
+                let sidecar = db_path.with_extension(suffix);
+                if sidecar.exists() {
+                    let _ = std::fs::remove_file(sidecar);
+                }
+            }
+            try_open_and_migrate(db_path)
+        }
+    }
 }
 
 fn migrate(conn: &Connection) -> SqlResult<()> {
@@ -244,6 +287,22 @@ fn migrate(conn: &Connection) -> SqlResult<()> {
         )?;
         conn.execute("PRAGMA user_version = 2", [])?;
     }
+    if version < 3 {
+        conn.execute_batch(
+            "
+            CREATE TABLE IF NOT EXISTS garden_plants (
+                id TEXT PRIMARY KEY,
+                species_id TEXT NOT NULL,
+                grown_at INTEGER NOT NULL,
+                focused_seconds INTEGER NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_garden_plants_grown_at
+                ON garden_plants (grown_at DESC);
+            ",
+        )?;
+        conn.execute("PRAGMA user_version = 3", [])?;
+    }
     Ok(())
 }
 
@@ -298,16 +357,44 @@ pub fn save_window_bounds(
     Ok(())
 }
 
+pub fn get_shelf_plants(conn: &Connection) -> SqlResult<(Vec<GardenPlantRecord>, i64)> {
+    let total_count: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM garden_plants",
+        [],
+        |row| row.get(0),
+    )?;
+    let mut stmt = conn.prepare(
+        "SELECT id, species_id, grown_at, focused_seconds
+         FROM garden_plants
+         ORDER BY grown_at DESC
+         LIMIT ?1",
+    )?;
+    let rows = stmt
+        .query_map(params![MAX_SHELF_PLANTS], |row| {
+            Ok(GardenPlantRecord {
+                id: row.get(0)?,
+                species_id: row.get(1)?,
+                grown_at: row.get(2)?,
+                focused_seconds: row.get(3)?,
+            })
+        })?
+        .collect::<SqlResult<Vec<_>>>()?;
+    Ok((rows, total_count))
+}
+
 pub fn load_bootstrap_state(conn: &Connection, db_path: &Path) -> SqlResult<BootstrapState> {
     let profile = get_profile(conn)?;
     let settings = get_settings(conn)?;
     let unlocked_trees = get_unlocked_trees(conn)?;
+    let (shelf_plants, total_plants_count) = get_shelf_plants(conn)?;
     let today = Local::now().date_naive();
     let stats = compute_stats(conn, today)?;
     Ok(BootstrapState {
         profile,
         settings,
         unlocked_trees,
+        shelf_plants,
+        total_plants_count,
         stats,
         db_path: db_path.to_string_lossy().to_string(),
     })
@@ -486,6 +573,14 @@ pub fn record_session_with_date(
 
     if status == "completed" {
         let now_ms = input.ended_at;
+        let plant_id = Uuid::new_v4().to_string();
+
+        tx.execute(
+            "INSERT INTO garden_plants (id, species_id, grown_at, focused_seconds)
+             VALUES (?1, ?2, ?3, ?4)",
+            params![plant_id, input.species_id, now_ms, focused_secs],
+        )?;
+
         tx.execute(
             "UPDATE unlocked_trees
              SET times_completed = times_completed + 1,
@@ -517,11 +612,14 @@ pub fn record_session_with_date(
     tx.commit()?;
 
     let unlocked_trees = get_unlocked_trees(conn)?;
+    let (shelf_plants, total_plants_count) = get_shelf_plants(conn)?;
     let stats = compute_stats(conn, local_date)?;
 
     Ok(RecordSessionResult {
         newly_unlocked_species_ids: newly_unlocked,
         unlocked_trees,
+        shelf_plants,
+        total_plants_count,
         stats,
     })
 }
@@ -554,7 +652,6 @@ pub fn compute_stats(conn: &Connection, today: NaiveDate) -> SqlResult<GardenSta
         |row| Ok((row.get(0)?, row.get(1)?)),
     )?;
 
-    // Streak: consecutive calendar days with >=1 completed session ending today (or yesterday if none today yet)
     let mut active_dates = HashSet::new();
     {
         let mut stmt = conn.prepare(
@@ -577,7 +674,6 @@ pub fn compute_stats(conn: &Connection, today: NaiveDate) -> SqlResult<GardenSta
         cursor -= Duration::days(1);
     }
 
-    // Last 7 days chart
     let mut last_seven_days = Vec::with_capacity(7);
     for offset in (0..7).rev() {
         let day = today - Duration::days(offset);
@@ -651,7 +747,7 @@ mod tests {
     }
 
     #[test]
-    fn db_initializes_defaults_and_unlocks_on_completion() {
+    fn db_initializes_defaults_unlocks_and_shelf_limit() {
         let mut conn = Connection::open_in_memory().unwrap();
         migrate(&conn).unwrap();
 
@@ -665,7 +761,7 @@ mod tests {
         assert_eq!(settings.break_minutes, 5);
 
         let unlocked = get_unlocked_trees(&conn).unwrap();
-        assert_eq!(unlocked.len(), 2); // mango + oak at 0m
+        assert_eq!(unlocked.len(), 2);
 
         let day1 = NaiveDate::from_ymd_opt(2026, 12, 15).unwrap();
         let day2 = NaiveDate::from_ymd_opt(2026, 12, 16).unwrap();
@@ -685,25 +781,69 @@ mod tests {
         )
         .unwrap();
         assert!(res1.newly_unlocked_species_ids.contains(&"banana".to_string()));
+        assert_eq!(res1.total_plants_count, 1);
+        assert_eq!(res1.shelf_plants.len(), 1);
 
-        let res2 = record_session_with_date(
+        // Ended-early reset session is recorded in focus_sessions without growing a plant
+        let reset_res = record_session_with_date(
             &mut conn,
             &RecordSessionInput {
-                species_id: "oak".into(),
-                started_at: 3000,
-                ended_at: 4000,
+                species_id: "mango".into(),
+                started_at: 2100,
+                ended_at: 2400,
                 planned_seconds: 1500,
-                focused_seconds: 1500,
-                status: "completed".into(),
-                time_of_day: "evening".into(),
+                focused_seconds: 300,
+                status: "reset".into(),
+                time_of_day: "day".into(),
             },
-            day2,
+            day1,
         )
         .unwrap();
-        assert_eq!(res2.stats.current_streak, 2);
-        assert_eq!(res2.stats.today_sessions, 1);
-        assert_eq!(res2.stats.total_sessions, 2);
-        assert!(res2.newly_unlocked_species_ids.contains(&"birch".to_string()));
-        assert!(res2.newly_unlocked_species_ids.contains(&"lemon".to_string()));
+        assert_eq!(reset_res.total_plants_count, 1);
+        assert_eq!(reset_res.stats.total_sessions, 1);
+
+        // Complete 4 more sessions to exceed MAX_SHELF_PLANTS (4)
+        for i in 0..4 {
+            record_session_with_date(
+                &mut conn,
+                &RecordSessionInput {
+                    species_id: "oak".into(),
+                    started_at: 3000 + i * 1000,
+                    ended_at: 3500 + i * 1000,
+                    planned_seconds: 1500,
+                    focused_seconds: 1500,
+                    status: "completed".into(),
+                    time_of_day: "evening".into(),
+                },
+                day2,
+            )
+            .unwrap();
+        }
+
+        let (shelf, total) = get_shelf_plants(&conn).unwrap();
+        assert_eq!(total, 5);
+        assert_eq!(shelf.len(), 4);
+        assert_eq!(compute_stats(&conn, day2).unwrap().current_streak, 2);
+    }
+
+    #[test]
+    fn init_db_recovers_gracefully_from_corrupt_or_empty_file() {
+        let dir = std::env::temp_dir().join(format!("deskgarden_corrupt_test_{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let db_path = dir.join("deskgarden.db");
+
+        // Write corrupt non-SQLite bytes
+        std::fs::write(&db_path, b"corrupted garbage bytes not sqlite").unwrap();
+        let conn = init_db(&db_path).expect("init_db should recover from corrupt bytes");
+        assert_eq!(get_profile(&conn).unwrap().garden_name, "Sunny Sill");
+        drop(conn);
+
+        // Write 0-byte empty file and confirm it still recovers cleanly
+        std::fs::write(&db_path, b"").unwrap();
+        let conn2 = init_db(&db_path).expect("init_db should recover from 0-byte file");
+        assert_eq!(get_settings(&conn2).unwrap().break_minutes, 5);
+        drop(conn2);
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

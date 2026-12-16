@@ -14,11 +14,12 @@ DeskGarden is built in incremental milestones. Currently implemented:
 
 - **Tauri 2 + React + TypeScript** desktop application shell with monitor-aware window size and position persistence
 - **Botanical paper design system** (`#F7F3EA` warm cream, `#244232` deep green, `#7E9A82` sage, `#C86D51` terracotta, `#3A2E26` espresso ink) with self-hosted **Fraunces** and **Inter** fonts
-- **Layered SVG Home garden scene** featuring a wooden windowsill, time-of-day window lighting (`morning`, `day`, `evening`, `night`), subtle leaf-sway motion (`prefers-reduced-motion` aware), and a species-accurate Young Mango (*Mangifera indica*) illustration
-- **Local SQLite database** (`deskgarden.db`) with schema migrations, stats/streak queries, and a modular 36-species botanical registry (`src/trees/registry.ts`)
-- **UI shells** for Home (duration presets `25` / `50` / `Custom`), Collection (36 trees), Stats, and Settings
+- **Timestamp-based focus & break timer** (`25` / `50` / `Custom 1–180 min`), resilient to minimized windows or brief PC sleep, with start, pause, resume, calm early-reset confirmation (`"Your plant will stay as it is."`), offline Web Audio chimes, and Windows notifications
+- **Continuous botanical plant growth** (`seed -> sprout -> sapling -> young tree -> mature tree -> flowering/fruiting`) for **Mango** (*Mangifera indica*) and **Oak** (*Quercus robur*), pausing when the timer pauses, and placing up to 4 completed trees onto the windowsill shelf (with older ones stored in Collection)
+- **Layered SVG Home garden scene** with time-of-day window lighting (`morning`, `day`, `evening`, `night`) and subtle leaf-sway motion (`prefers-reduced-motion` aware)
+- **Corruption-resilient SQLite database** (`deskgarden.db`, WAL mode) persisting `garden_profile`, `settings`, `focus_sessions`, `unlocked_trees`, `garden_plants`, and `window_bounds`, with unit tests in Vitest and Cargo
 
-Upcoming milestones: live countdown & plant growth stages (`seed -> sapling -> young -> mature -> flowering/fruiting`), break notifications & chimes, remaining botanical SVG illustrations for all 36 species, always-on-top Mini Mode + System Tray, and MSIX Microsoft Store packaging.
+Upcoming milestones: Collection & Stats screen polish, remaining botanical SVG illustrations for all 36 species, always-on-top Mini Mode + System Tray, and MSIX Microsoft Store packaging.
 
 ---
 

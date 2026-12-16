@@ -6,10 +6,12 @@ import { SettingsScreen } from "./screens/SettingsScreen";
 import { StatsScreen } from "./screens/StatsScreen";
 import {
   getBootstrapState,
+  recordFocusSession,
   setActiveSpecies,
   updateGardenName,
   updateSettings,
 } from "./services/tauriBridge";
+import type { SessionCompletedPayload } from "./state/useTimerEngine";
 import type { AppRoute, AppSettings, BootstrapState } from "./types/garden";
 
 export function App() {
@@ -71,18 +73,41 @@ export function App() {
     setState((prev) => (prev ? { ...prev, settings } : prev));
   }
 
+  function handleChangeDefaultFocusMinutes(minutes: number) {
+    if (!state) return;
+    if (state.settings.defaultFocusMinutes === minutes) return;
+    void handleUpdateSettings({ ...state.settings, defaultFocusMinutes: minutes });
+  }
+
+  async function handleRecordSession(payload: SessionCompletedPayload): Promise<string[]> {
+    const result = await recordFocusSession(payload);
+    setState((prev) =>
+      prev
+        ? {
+            ...prev,
+            unlockedTrees: result.unlockedTrees,
+            shelfPlants: result.shelfPlants,
+            totalPlantsCount: result.totalPlantsCount,
+            stats: result.stats,
+          }
+        : prev
+    );
+    return result.newlyUnlockedSpeciesIds;
+  }
+
   return (
     <div className="app-shell">
-      <NavHeader
-        activeRoute={route}
-        onNavigate={setRoute}
-      />
-      <main
-        className="app-main"
-        style={{ padding: "12px 24px 16px" }}
-      >
+      <NavHeader activeRoute={route} onNavigate={setRoute} />
+      <main className="app-main" style={{ padding: "12px 24px 16px" }}>
         {route === "home" && (
-          <HomeScreen profile={state.profile} settings={state.settings} />
+          <HomeScreen
+            profile={state.profile}
+            settings={state.settings}
+            stats={state.stats}
+            shelfPlants={state.shelfPlants}
+            onRecordSession={handleRecordSession}
+            onChangeDefaultFocusMinutes={handleChangeDefaultFocusMinutes}
+          />
         )}
         {route === "collection" && (
           <CollectionScreen

@@ -26,6 +26,13 @@ export interface UnlockedTreeRecord {
   totalFocusedSeconds: number;
 }
 
+export interface GardenPlantRecord {
+  id: string;
+  speciesId: string;
+  grownAt: number;
+  focusedSeconds: number;
+}
+
 export interface FocusSessionRecord {
   id: string;
   speciesId: string;
@@ -61,6 +68,8 @@ export interface BootstrapState {
   profile: GardenProfile;
   settings: AppSettings;
   unlockedTrees: UnlockedTreeRecord[];
+  shelfPlants: GardenPlantRecord[];
+  totalPlantsCount: number;
   stats: GardenStats;
   dbPath: string;
 }
@@ -78,5 +87,7 @@ export interface RecordSessionInput {
 export interface RecordSessionResult {
   newlyUnlockedSpeciesIds: string[];
   unlockedTrees: UnlockedTreeRecord[];
+  shelfPlants: GardenPlantRecord[];
+  totalPlantsCount: number;
   stats: GardenStats;
 }

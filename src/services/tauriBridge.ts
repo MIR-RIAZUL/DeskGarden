@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { TREE_SPECIES } from "../trees/registry";
 import type {
   AppSettings,
   BootstrapState,
@@ -14,17 +15,13 @@ function isTauriRuntime(): boolean {
 
 const FALLBACK_KEY = "deskgarden_browser_preview_v1";
 
-function getBrowserFallbackState(): BootstrapState {
-  const raw = localStorage.getItem(FALLBACK_KEY);
-  if (raw) {
-    return JSON.parse(raw) as BootstrapState;
-  }
+function createInitialFallbackState(): BootstrapState {
   const now = Date.now();
-  const initial: BootstrapState = {
+  return {
     profile: {
       gardenName: "Sunny Sill",
       activeSpeciesId: "mango",
-      onboardingCompleted: false,
+      onboardingCompleted: true,
       createdAt: now,
     },
     settings: {
@@ -40,6 +37,8 @@ function getBrowserFallbackState(): BootstrapState {
       { speciesId: "mango", unlockedAt: now, timesCompleted: 0, totalFocusedSeconds: 0 },
       { speciesId: "oak", unlockedAt: now, timesCompleted: 0, totalFocusedSeconds: 0 },
     ],
+    shelfPlants: [],
+    totalPlantsCount: 0,
     stats: {
       todaySeconds: 0,
       todaySessions: 0,
@@ -53,12 +52,37 @@ function getBrowserFallbackState(): BootstrapState {
     },
     dbPath: "Browser Preview (localStorage)",
   };
-  localStorage.setItem(FALLBACK_KEY, JSON.stringify(initial));
+}
+
+function getBrowserFallbackState(): BootstrapState {
+  try {
+    const raw = localStorage.getItem(FALLBACK_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<BootstrapState>;
+      if (parsed && parsed.profile && parsed.settings && parsed.stats) {
+        return {
+          ...createInitialFallbackState(),
+          ...parsed,
+          shelfPlants: Array.isArray(parsed.shelfPlants) ? parsed.shelfPlants : [],
+          totalPlantsCount:
+            typeof parsed.totalPlantsCount === "number" ? parsed.totalPlantsCount : 0,
+        };
+      }
+    }
+  } catch {
+    // Corrupted localStorage falls back cleanly to a fresh garden state
+  }
+  const initial = createInitialFallbackState();
+  saveBrowserFallbackState(initial);
   return initial;
 }
 
 function saveBrowserFallbackState(state: BootstrapState): void {
-  localStorage.setItem(FALLBACK_KEY, JSON.stringify(state));
+  try {
+    localStorage.setItem(FALLBACK_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage quota errors
+  }
 }
 
 export async function getBootstrapState(): Promise<BootstrapState> {
@@ -124,11 +148,71 @@ export async function recordFocusSession(
   if (isTauriRuntime()) {
     return invoke<RecordSessionResult>("cmd_record_focus_session", { input });
   }
+
   const state = getBrowserFallbackState();
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const newlyUnlocked: string[] = [];
+
+  if (input.status === "completed") {
+    const newPlant = {
+      id: `${input.endedAt}-${Math.random().toString(36).slice(2, 8)}`,
+      speciesId: input.speciesId,
+      grownAt: input.endedAt,
+      focusedSeconds: input.focusedSeconds,
+    };
+    state.shelfPlants = [newPlant, ...state.shelfPlants].slice(0, 4);
+    state.totalPlantsCount += 1;
+
+    state.stats.todaySeconds += input.focusedSeconds;
+    state.stats.todaySessions += 1;
+    state.stats.weekSeconds += input.focusedSeconds;
+    state.stats.weekSessions += 1;
+    state.stats.totalSeconds += input.focusedSeconds;
+    state.stats.totalSessions += 1;
+    state.stats.currentStreak = Math.max(1, state.stats.currentStreak);
+    state.stats.recentSessions = [
+      {
+        id: newPlant.id,
+        speciesId: input.speciesId,
+        startedAt: input.startedAt,
+        endedAt: input.endedAt,
+        plannedSeconds: input.plannedSeconds,
+        focusedSeconds: input.focusedSeconds,
+        status: "completed" as const,
+        localDate: todayStr,
+        timeOfDay: input.timeOfDay,
+      },
+      ...state.stats.recentSessions,
+    ].slice(0, 10);
+
+    const existing = state.unlockedTrees.find((t) => t.speciesId === input.speciesId);
+    if (existing) {
+      existing.timesCompleted += 1;
+      existing.totalFocusedSeconds += input.focusedSeconds;
+    }
+
+    for (const species of TREE_SPECIES) {
+      if (
+        state.stats.totalSeconds >= species.unlockMinutes * 60 &&
+        !state.unlockedTrees.some((t) => t.speciesId === species.id)
+      ) {
+        state.unlockedTrees.push({
+          speciesId: species.id,
+          unlockedAt: input.endedAt,
+          timesCompleted: 0,
+          totalFocusedSeconds: 0,
+        });
+        newlyUnlocked.push(species.id);
+      }
+    }
+  }
+
   saveBrowserFallbackState(state);
   return {
-    newlyUnlockedSpeciesIds: [],
+    newlyUnlockedSpeciesIds: newlyUnlocked,
     unlockedTrees: state.unlockedTrees,
+    shelfPlants: state.shelfPlants,
+    totalPlantsCount: state.totalPlantsCount,
     stats: state.stats,
   };
 }
