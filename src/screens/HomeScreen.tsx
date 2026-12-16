@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { GardenScene } from "../components/GardenScene";
+import { NextUnlockProgress } from "../components/NextUnlockProgress";
+import { treeOfTheDay } from "../state/edgeFeatures";
 import { computeGrowthCurves } from "../state/growthMath";
 import { TIME_OF_DAY_GREETINGS } from "../state/useTimeOfDay";
 import type { TimerPhase } from "../state/useTimerEngine";
@@ -54,6 +56,16 @@ export function HomeScreen({
   const [isCustomOpen, setIsCustomOpen] = useState(false);
   const [customDraft, setCustomDraft] = useState(String(timer.focusMinutes || 25));
   const [confirmEndOpen, setConfirmEndOpen] = useState(false);
+  // Focus intention: what this session is for. Kept on-device only
+  // (localStorage for now; a SQLite column can replace this later).
+  const [intention, setIntention] = useState<string>(() => {
+    try { return window.localStorage.getItem("deskgarden.focusIntention") ?? ""; } catch { return ""; }
+  });
+  function updateIntention(value: string) {
+    setIntention(value);
+    try { window.localStorage.setItem("deskgarden.focusIntention", value); } catch { /* private mode */ }
+  }
+  const dailyTree = treeOfTheDay();
 
   useEffect(() => {
     if (!confirmEndOpen) return;
@@ -138,6 +150,9 @@ export function HomeScreen({
         gap: "12px",
         paddingBlock: "2px",
         position: "relative",
+        width: "100%",
+        maxWidth: "880px",
+        marginInline: "auto",
       }}
     >
       <div style={{ textAlign: "center", display: "flex", flexDirection: "column", gap: "3px" }}>
@@ -185,6 +200,44 @@ export function HomeScreen({
         >
           {timer.formattedTime}
         </div>
+
+        {(timer.phase === "idle" || timer.phase === "kept_early") && (
+          <label style={{ display: "flex", flexDirection: "column", gap: "5px", width: "min(420px, 92vw)", textAlign: "left" }}>
+            <span className="text-caption" style={{ fontWeight: 600, color: "var(--ink-secondary)" }}>
+              What are you focusing on? <span style={{ fontWeight: 400 }}>(optional)</span>
+            </span>
+            <input
+              className="paper-input intention-input"
+              type="text"
+              value={intention}
+              maxLength={80}
+              onChange={(e) => updateIntention(e.target.value)}
+              placeholder="e.g. Finish the history chapter"
+              aria-label="What are you focusing on?"
+              style={{ padding: "8px 12px", fontSize: "13.5px", textAlign: "center" }}
+            />
+          </label>
+        )}
+
+        {isRunningOrPaused && intention.trim() && (
+          <p className="text-caption" style={{ margin: 0, color: "var(--green-deep)", fontWeight: 600 }}>
+            Focusing on: {intention.trim()}
+          </p>
+        )}
+
+        {(timer.phase === "focusing" || timer.phase === "paused") && (
+          <div className="growth-progress" aria-label={`Growth ${Math.round(timer.growthProgress * 100)} percent, ${growth.stageLabel}`}>
+            <div className="progress-track" role="progressbar" aria-valuenow={Math.round(timer.growthProgress * 100)} aria-valuemin={0} aria-valuemax={100}>
+              <div className="progress-fill" style={{ width: `${Math.round(timer.growthProgress * 100)}%` }} />
+              {[18, 40, 70, 92].map((mark) => (
+                <span key={mark} className="progress-marker" style={{ left: `${mark}%` }} aria-hidden="true" />
+              ))}
+            </div>
+            <div className="growth-stage-labels" aria-hidden="true">
+              <span>Seed</span><span>Sprout</span><span>Sapling</span><span>Young</span><span>Mature</span><span>Bloom</span>
+            </div>
+          </div>
+        )}
 
         {!isRunningOrPaused && timer.phase !== "completed" && timer.phase !== "break_done" && (
           <>
@@ -409,6 +462,16 @@ export function HomeScreen({
           </button>
         )}
       </div>
+
+      {(timer.phase === "idle" || timer.phase === "kept_early") && (
+        <div className="home-edge-row">
+          <NextUnlockProgress totalSeconds={stats.totalSeconds} compact />
+          <p className="text-caption" style={{ margin: 0, textAlign: "center", maxWidth: "560px" }}>
+            <strong style={{ color: "var(--green-deep)" }}>Tree of the day — {dailyTree.name}</strong>
+            {dailyTree.banglaName ? ` (${dailyTree.banglaName})` : ""}: {dailyTree.fact}
+          </p>
+        </div>
+      )}
 
       {confirmEndOpen && (
         <div
