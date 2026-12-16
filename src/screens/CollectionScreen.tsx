@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { PencilIcon } from "../components/CustomIcons";
+import { NextUnlockProgress } from "../components/NextUnlockProgress";
 import { SpeciesPlateSvg } from "../trees/art/SpeciesIllustration";
 import { TREE_SPECIES, formatUnlockDuration } from "../trees/registry";
 import type { GardenProfile, GardenStats, UnlockedTreeRecord } from "../types/garden";
@@ -134,6 +135,8 @@ export function CollectionScreen({
         />
       </div>
 
+      <NextUnlockProgress totalSeconds={stats.totalSeconds} />
+
       {/* Warm New-User Welcome Note (when 0 sessions completed yet) */}
       {stats.totalSessions === 0 && (
         <div
@@ -235,7 +238,7 @@ export function CollectionScreen({
             return (
               <article
                 key={tree.id}
-                className="paper-card"
+                className="paper-card tree-card"
                 style={{
                   padding: "18px",
                   display: "flex",
