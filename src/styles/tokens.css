@@ -1,0 +1,53 @@
+:root {
+  /* Core Botanical Paper Palette */
+  --bg-cream: #F7F3EA;
+  --surface-paper: #FCF9F2;
+  --surface-sand: #EFE8D8;
+  --border-warm: #DED5C4;
+
+  /* Botanical Greens & Accents */
+  --green-deep: #244232;
+  --green-forest: #1B3326;
+  --sage: #7E9A82;
+  --sage-wash: #E4ECE3;
+  --terracotta: #C86D51;
+  --terracotta-soft: #EED8CE;
+
+  /* Warm Brown Ink */
+  --ink-primary: #3A2E26;
+  --ink-secondary: #6E5D52;
+  --ink-muted: #968478;
+
+  /* Time-of-Day Scene Lighting */
+  --sky-morning: #FAF2E4;
+  --glow-morning: #F4DEC3;
+  --sky-day: #F5F1E6;
+  --glow-day: #E8EBD9;
+  --sky-evening: #F3E6DA;
+  --glow-evening: #E6C6B0;
+  --sky-night: #2A312A;
+  --glow-night: #D9B684;
+
+  /* Spacing Scale (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* Paper-press Shadows (No glassmorphism) */
+  --shadow-paper: 0 1px 2px rgba(58, 46, 38, 0.04);
+  --shadow-floating: 0 6px 20px rgba(58, 46, 38, 0.08), 0 1px 2px rgba(58, 46, 38, 0.04);
+
+  /* Typography */
+  --font-display: 'Fraunces Variable', 'Fraunces', Georgia, serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}

@@ -1,0 +1,78 @@
+@keyframes botanical-sway {
+  0%, 100% {
+    transform: rotate(-1.1deg);
+  }
+  50% {
+    transform: rotate(1.3deg);
+  }
+}
+
+@keyframes botanical-sway-alt {
+  0%, 100% {
+    transform: rotate(0.9deg);
+  }
+  50% {
+    transform: rotate(-1.2deg);
+  }
+}
+
+@keyframes light-breathe {
+  0%, 100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 0.92;
+  }
+}
+
+@keyframes gentle-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sway-foliage {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: botanical-sway 5.2s ease-in-out infinite;
+}
+
+.sway-foliage-alt {
+  transform-box: fill-box;
+  transform-origin: bottom left;
+  animation: botanical-sway-alt 6.4s ease-in-out infinite;
+}
+
+.sway-paused {
+  animation-play-state: paused;
+}
+
+.light-beam-breathe {
+  animation: light-breathe 7.5s ease-in-out infinite;
+}
+
+.stage-fade {
+  transition: opacity 600ms ease, transform 600ms ease;
+}
+
+.screen-enter {
+  animation: gentle-fade-in 260ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sway-foliage,
+  .sway-foliage-alt,
+  .light-beam-breathe {
+    animation: none;
+  }
+  .stage-fade,
+  .screen-enter {
+    animation: none;
+    transition: none;
+  }
+}
