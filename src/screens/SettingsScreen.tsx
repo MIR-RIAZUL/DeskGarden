@@ -424,7 +424,7 @@ export function SettingsScreen({
           About DeskGarden
         </h2>
         <p className="text-body" style={{ margin: 0 }}>
-          DeskGarden v1.0.0 — Free, offline, no account, your data stays on this PC.
+          DeskGarden v1.1.0 — Free, offline, no account, your data stays on this PC.
         </p>
         <p className="text-caption" style={{ margin: "6px 0 0", wordBreak: "break-all" }}>
           Database: {dbPath}
