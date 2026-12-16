@@ -1,5 +1,9 @@
 # DeskGarden — Focus Timer
 
+![License: MIT](https://img.shields.io/badge/license-MIT-244232) ![Free forever](https://img.shields.io/badge/free-forever-C86D51) ![100% offline](https://img.shields.io/badge/100%25-offline-7E9A82)
+
+![DeskGarden home screen](packaging/store-assets/screenshots/01-home-day.png)
+
 A calm Windows desktop focus timer where a small illustrated garden grows on your screen while you work.
 
 - **Free forever** — all 36 tree species included, nothing behind a paywall
@@ -7,6 +11,16 @@ A calm Windows desktop focus timer where a small illustrated garden grows on you
 - **Local-only data** — your garden and focus history stay in a local SQLite file on your PC
 
 ---
+
+## Why DeskGarden
+
+Most focus timers are a red circle and a guilt trip. DeskGarden is a quiet windowsill:
+
+- **Name your intention** — say what the session is for, and it stays in front of you while you work
+- **Grow a real tree, not a cartoon** — 36 species-accurate trees from Bangladesh, South Asia, and the world, each with its own bark, leaves, flowers, and fruit
+- **Always know your next tree** — clear progress toward the next unlock, earned only by focusing, never by paying
+- **A tree of the day** — a new species and a true botanical fact every morning
+- **Calm by design** — no accounts, no ads, no streak-shaming, no network at all
 
 ## Current Status
 
@@ -103,6 +117,8 @@ DeskGarden/
 - [Store Listing & Handover Guide](docs/STORE_LISTING.md)
 - [Contributing Guide](CONTRIBUTING.md)
 - [Privacy Policy](PRIVACY.md)
+- [Security Policy](SECURITY.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
 
 ## License
 
