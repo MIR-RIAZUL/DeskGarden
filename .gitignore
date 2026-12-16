@@ -31,3 +31,10 @@ desktop.ini
 # Editor directories
 .vscode/
 .idea/
+
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
